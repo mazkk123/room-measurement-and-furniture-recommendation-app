@@ -40,6 +40,12 @@ function findSpot(room,p){
       for(const t of ts){const u=z.w/2+(w.len-z.w)*t/n,v=z.d/2+.01,x=w.a[0]+u*c-v*s,y=w.a[1]+u*s+v*c;if(free(x,y,w.ang,f,0))return{level,x,y,a:w.ang,spare:w.len-z.w}}}}
   return{level:'no',why:ws[0].len<z.w&&!p.mid?'wider than your longest wall':'no free spot this size'};
 }
+// Distance on the plan from x,y along the unit direction dx,dy to the nearest wall or piece (skip leaves one out).
+function rayPlan(r,x,y,dx,dy,wallsOnly,skip){let best=Infinity;const seg=(a,b)=>{const ex=b[0]-a[0],ey=b[1]-a[1],k=dx*ey-dy*ex;if(Math.abs(k)<1e-9)return;const t=((a[0]-x)*ey-(a[1]-y)*ex)/k,u=((a[0]-x)*dy-(a[1]-y)*dx)/k;if(t>-1e-6&&t<best&&u>=-1e-6&&u<=1+1e-6)best=Math.max(0,t)},ring=p=>p.forEach((a,i)=>seg(a,p[(i+1)%p.length]));
+  ring(r.pts);if(!wallsOnly)for(const o of r.placed||[])if(o!==skip)ring(foot(o.x,o.y,o.a,o.w,o.d));return best}
+// Clear distance on each of a piece's four sides, measured where it is tightest.
+function gaps(r,o){const c=Math.cos(o.a),s=Math.sin(o.a);return[[1,0],[-1,0],[0,1],[0,-1]].map(([p,q])=>{const dx=p*c-q*s,dy=p*s+q*c;let m={v:Infinity};
+  for(let i=0;i<=16;i++){const k=i===8?0:(i/8-1)*.499,u=p?p*o.w/2:k*o.w,v=q?q*o.d/2:k*o.d,x=o.x+u*c-v*s,y=o.y+u*s+v*c,t=rayPlan(r,x,y,dx,dy,0,o);if(t<m.v-1e-6||(i===8&&t<m.v+1e-6))m={v:t,a:[x,y],b:[x+dx*t,y+dy*t]}}return m}).filter(m=>isFinite(m.v))}
 // Phone attitude (degrees, W3C order) to camera axes in world space: r right, u up, d forward. z is up.
 function pose(al,be,ga){const k=Math.PI/180,A=al*k,B=be*k,G=ga*k,ca=Math.cos(A),sa=Math.sin(A),cb=Math.cos(B),sb=Math.sin(B),cg=Math.cos(G),sg=Math.sin(G);
   return{r:[ca*cg-sa*sb*sg,sa*cg+ca*sb*sg,-cb*sg],u:[-sa*cb,ca*cb,sb],d:[-(ca*sg+sa*sb*cg),-(sa*sg-ca*sb*cg),-cb*cg]}}
@@ -53,4 +59,4 @@ function homography(q,w,h){const to=[[0,0],[w,0],[w,h],[0,h]],M=[];
   for(let c=0;c<8;c++){let m=c;for(let r=c;r<8;r++)if(Math.abs(M[r][c])>Math.abs(M[m][c]))m=r;if(Math.abs(M[m][c])<1e-12)return null;[M[c],M[m]]=[M[m],M[c]];
     for(let r=0;r<8;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<9;k++)M[r][k]-=f*M[c][k]}}
   const v=M.map((r,i)=>r[8]/r[i]);return([x,y])=>{const k=v[6]*x+v[7]*y+1;return k>1e-6?[(v[0]*x+v[1]*y+v[2])/k,(v[3]*x+v[4]*y+v[5])/k]:null}}
-if(typeof module!=='undefined')module.exports={IN,dist,signed,area,rect,walls,crosses,tidy,foot,polyIn,overlap,findSpot,pose,look,floorHit,heightAt,homography};
+if(typeof module!=='undefined')module.exports={IN,dist,signed,area,rect,walls,crosses,tidy,foot,polyIn,overlap,findSpot,rayPlan,gaps,pose,look,floorHit,heightAt,homography};

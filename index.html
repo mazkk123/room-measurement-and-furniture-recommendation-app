@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Wallspan room scanner</title>
-<meta name="claude:search" content="Phone web app that measures rooms with the camera and tilt sensors, or from a photo with a known-size object in it. Saves floor plans and dimensions, checks which real furniture fits, places it on the plan and points to shops. Tape-measure yellow and black, with a practice room for trying it without a camera. Similar to a room planner or AR tape measure.">
+<meta name="claude:search" content="Phone web app that measures rooms with the camera and tilt sensors, or from a photo with a known-size object in it. Saves floor plans and dimensions, checks which real furniture fits, shows it at true size in a 3D room you can walk through, and points to shops. Tape-measure yellow and black, with a practice room for trying it without a camera. Similar to a room planner or AR tape measure.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Measure a room with your phone, save its plan, and find furniture that fits.">
 <meta name="theme-color" content="#ffd21f">
@@ -18,6 +18,14 @@
     <p id="hint" aria-live="polite"></p><div class="seg" id="modes" role="group" aria-label="What to measure"></div>
     <div class="row"><button id="undo" class="glass">Undo</button><button id="shoot" aria-label="Mark this point"></button><button id="done" class="glass">Save</button></div></div>
 </section>
+<section id="d3" hidden aria-label="Room in 3D">
+  <canvas id="d3cv" tabindex="0" aria-label="3D room. Arrow keys turn or walk."></canvas><canvas id="d3ov"></canvas>
+  <div class="camtop"><div class="row"><button id="d3x" class="glass">Close</button><button id="d3undo" class="glass">Undo</button><button id="d3clear" class="glass">Clear tape</button><span></span><button id="d3eye" class="glass"></button></div></div>
+  <div class="d3pad"><div id="d3stick" role="img" aria-label="Walking pad"></div></div>
+  <div class="cambot"><div id="d3sel" class="d3sel"><button id="d3turn">Turn</button><button id="d3info">Details</button><button id="d3del">Remove</button></div>
+    <output id="d3read" class="rd3"></output><small id="d3sub" class="sb3"></small><p id="d3hint" class="ht3" aria-live="polite"></p>
+    <div class="seg" role="group" aria-label="3D view"><button id="d3over">Overview</button><button id="d3walk">Walk</button><button id="d3tape">Tape</button><button id="d3add">Add</button></div></div>
+</section>
 <dialog id="sheet"></dialog><div id="toast" role="status"></div>
-<script src="catalog.js"></script><script src="geometry.js"></script><script src="scan.js"></script><script src="app.js"></script>
+<script src="catalog.js"></script><script src="geometry.js"></script><script src="scan.js"></script><script src="room3d.js"></script><script src="app.js"></script>
 </body></html>

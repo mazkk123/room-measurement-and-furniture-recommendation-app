@@ -1,6 +1,6 @@
 # Wallspan
 
-Measure a room with an iPhone in Safari, save its plan, see which real furniture fits, and find shops nearby. Plain HTML, CSS and JavaScript: no build, no keys, no server.
+Measure a room with an iPhone in Safari, save its plan, see which real furniture fits, and find shops nearby. Walk through the furnished room in 3D with live distances. Plain HTML, CSS and JavaScript: no build, no keys, no server.
 
 **Live:** https://mazkk123.github.io/room-measurement-and-furniture-recommendation-app/
 
@@ -15,7 +15,7 @@ Camera, tilt and location all need https, which Pages provides.
 - Safari has no WebXR AR or LiDAR access, so a web page cannot match a native LiDAR scan. That needs an App Store app using Apple's RoomPlan.
 
 ## Files
-`geometry.js` maths and fit check (`node test.js` tests it), `scan.js` camera, `app.js` screens, `catalog.js` products. Rooms stay in the browser's storage.
+`geometry.js` maths and fit check (`node test.js` tests it), `scan.js` camera, `room3d.js` 3D view (uses `vendor/three.min.js`, Three.js r128, MIT), `app.js` screens, `catalog.js` products. Rooms stay in the browser's storage.
 
 Add furniture by adding a line to `catalog.js`. Each product has US and/or UK details, read from the shops' pages on 31 December 2026; they will go out of date. Product photos load from IKEA's site and belong to IKEA: get permission before using them in anything commercial. If one fails to load, a scale drawing takes its place.
 

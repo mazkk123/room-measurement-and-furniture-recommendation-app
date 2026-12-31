@@ -19,4 +19,8 @@ assert.equal(g.findSpot({pts:g.rect(2,2),h:2.5},sofa).level,'no');assert.equal(g
 room.placed=[{x:s.x,y:s.y,a:s.a,w:sofa.w*g.IN,d:sofa.d*g.IN}];const s2=g.findSpot(room,sofa);assert(s2.level!=='no'&&!g.overlap(g.foot(s.x,s.y,s.a,2.28,.95),g.foot(s2.x,s2.y,s2.a,2.28,.95)));
 assert(!g.polyIn(g.foot(3.5,4,0,1,1),L));assert(!g.polyIn(g.foot(2,3,0,3.9,3.9),L));
 assert.equal(g.findSpot({pts:g.rect(4,4),h:2},{w:31,d:11,h:79.5}).level,'no');
+// live gaps: 2 x 1 piece centred in a 6 x 4 room, then a second piece 0.7 to its right, caught off-centre
+const o1={x:3,y:2,a:0,w:2,d:1},G={pts:g.rect(6,4),placed:[o1]};assert.deepEqual(g.gaps(G,o1).map(x=>+x.v.toFixed(4)),[2,2,1.5,1.5]);
+G.placed.push({x:5,y:2.6,a:0,w:.6,d:.5});near(g.gaps(G,o1)[0].v,.7,1e-6);near(g.rayPlan(G,1,1,-1,0),1);
+o1.a=Math.PI/2;near(g.gaps(G,o1)[0].v,1,1e-6);
 console.log('all geometry checks passed');
