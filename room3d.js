@@ -35,17 +35,35 @@ const Room3D=(()=>{
 
   function wood(){const c=document.createElement('canvas');c.width=c.height=512;const q=c.getContext('2d');for(let i=0;i<8;i++){for(let j=0;j<2;j++){q.fillStyle=['#c69c6d','#bd9262','#cda577','#b88c5c'][(i*3+j*2)%4];q.fillRect(i*64,(j*256+i*96)%512,64,256);q.fillRect(i*64,(j*256+i*96)%512-512,64,256)}q.fillStyle='#0002';q.fillRect(i*64,0,2,512);q.fillRect(i*64,(i*96)%512,64,2);q.fillRect(i*64,(256+i*96)%512,64,2)}
     const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(1/1.2,1/1.2);t.encoding=T.sRGBEncoding;t.anisotropy=4;return t}
-  function build(){
+  let extras=[]; // door and window parts, hidden while their wall is seen from behind
+  function opening(w,o,top){const g=new T.Group(),h=top-o.sill,white=mat('#fbfaf6'),W=o.w,bx=(a,b,c,x,y,z,m=white,p=g)=>{const q=new T.Mesh(new T.BoxGeometry(a,b,c),m);q.position.set(x,y,z);q.castShadow=q.receiveShadow=true;p.add(q);return q},[x,z]=onWall(R,o,0,0),t=.06;
+    g.position.set(x,o.sill,z);g.rotation.y=-w.ang;g.userData={n:o.type,nx:-Math.sin(w.ang),nz:Math.cos(w.ang),x,z};
+    bx(t,h+t,.03,-W/2-t/2,(h+t)/2,.012);bx(t,h+t,.03,W/2+t/2,(h+t)/2,.012);bx(W+2*t,t,.03,0,h+t/2,.012);for(const s of[-1,1])bx(.01,h,.12,s*(W/2-.005),h/2,-.055);bx(W,.01,.12,0,h-.005,-.055);
+    const back=(c,z)=>{const q=new T.Mesh(new T.PlaneGeometry(W,h),new T.MeshBasicMaterial({color:new T.Color(c).convertSRGBToLinear()}));q.position.set(0,h/2,z);g.add(q)};
+    if(o.type==='window'){back('#a9d6ea',-.1);bx(W+2*t+.04,.03,.12,0,-.015,.045);for(const s of[-1,1]){bx(.045,h,.04,s*(W/2-.03),h/2,-.05);bx(W,.045,.04,0,s<0?.025:h-.03,-.05)}for(let i=1,n=Math.max(1,Math.round(W/.65));i<n;i++)bx(.045,h,.04,-W/2+W*i/n,h/2,-.05)}
+    else{back('#8f8676',-.11);if(o.swing!=='slide'){const s=o.hinge==='right'?1:-1,p=new T.Group();p.position.set(s*(W/2-.01),0,o.swing==='in'?.02:-.06);const L=W-.02,leaf=mat('#efe9dc'),inset=mat('#e0d8c6');bx(L,h-.015,.038,-s*L/2,h/2,0,leaf,p);
+        for(const f of[-1,1]){for(const[b,y]of[[.36,.27],[.42,.72]])bx(L*.7,h*b,.004,-s*L/2,h*y,f*.02,inset,p);bx(.11,.018,.018,-s*(L-.1),h*.49,f*.045,mat('#55504a'),p)}if(o.swing==='in')p.rotation.y=s*1.35;g.add(p)}
+      const q=openZone(R,o),sh=new T.ShapeGeometry(new T.Shape(q.map(v=>new T.Vector2(...v))));sh.rotateX(Math.PI/2);const arc=new T.Mesh(sh,new T.MeshBasicMaterial({color:'#1d1b17',transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}));arc.position.y=.006;arc.userData={n:'floor',arc:o};scene.add(arc);extras.push(arc)}
+    scene.add(g);extras.push(g);solid.push(g)}
+  function build(){extras=[];
     scene?.traverse(o=>{o.geometry?.dispose();[].concat(o.material||[]).forEach(m=>{m.map?.dispose();m.dispose()})});
     scene=new T.Scene();solid=[];items={};H=R.h||2.4;const xs=R.pts.map(p=>p[0]),ys=R.pts.map(p=>p[1]),W=Math.max(...xs),L=Math.max(...ys);
     scene.add(new T.HemisphereLight('#ffffff','#c9b79c',.95));const sun=new T.DirectionalLight('#fff3dc',.75);sun.position.set(W/2+W*.45,H+5,L/2+L*.6);sun.target.position.set(W/2,0,L/2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const s=Math.max(W,L)*.8+1;Object.assign(sun.shadow.camera,{left:-s,right:s,top:s,bottom:-s,near:.5,far:20});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun,sun.target);
     const sh=new T.Shape(R.pts.map(p=>new T.Vector2(...p))),flat=(y,m,n)=>{const g=new T.ShapeGeometry(sh);g.rotateX(Math.PI/2);const o=new T.Mesh(g,m);o.position.y=y;o.userData.n=n;o.receiveShadow=true;scene.add(o);solid.push(o)};
     flat(0,mat('#fff',{map:wood(),side:T.DoubleSide}),'floor');flat(H,mat('#fbf9f3',{emissive:'#fbf9f3',emissiveIntensity:.25}),'ceiling');
-    for(const w of walls(R.pts)){const add=(hh,y,off,m,n)=>{const o=new T.Mesh(new T.PlaneGeometry(w.len,hh),m);o.position.set((w.a[0]+w.b[0])/2-Math.sin(w.ang)*off,y+hh/2,(w.a[1]+w.b[1])/2+Math.cos(w.ang)*off);o.rotation.y=-w.ang;o.receiveShadow=true;o.userData.n=n;scene.add(o);return o};solid.push(add(H,0,0,mat('#dfe5dc',{emissive:'#dfe5dc',emissiveIntensity:.12}),'wall '+(w.i+1)));add(.09,0,.006,mat('#fff'),'')}
+    for(const w of walls(R.pts)){const mine=(R.openings||[]).filter(o=>o.wall===w.i),add=(hh,y,off,m,n)=>{const o=new T.Mesh(new T.PlaneGeometry(w.len,hh),m);o.position.set((w.a[0]+w.b[0])/2-Math.sin(w.ang)*off,y+hh/2,(w.a[1]+w.b[1])/2+Math.cos(w.ang)*off);o.rotation.y=-w.ang;o.receiveShadow=true;o.userData.n=n;scene.add(o);return o};
+      const wm=add(H,0,0,mat('#dfe5dc',{emissive:'#dfe5dc',emissiveIntensity:.12}),'wall '+(w.i+1));solid.push(wm);
+      if(!mine.length){add(.09,0,.006,mat('#fff'),'');continue}
+      const X=o=>o.t-w.len/2,out=new T.Shape(),Y=y=>y-H/2,top=o=>Math.min(H-.03,o.sill+o.h);out.moveTo(-w.len/2,Y(0)); // cut the openings out of the wall
+      for(const o of mine.filter(o=>o.type==='door').sort((a,b)=>a.t-b.t)){out.lineTo(X(o)-o.w/2,Y(0));out.lineTo(X(o)-o.w/2,Y(top(o)));out.lineTo(X(o)+o.w/2,Y(top(o)));out.lineTo(X(o)+o.w/2,Y(0))}
+      out.lineTo(w.len/2,Y(0));out.lineTo(w.len/2,Y(H));out.lineTo(-w.len/2,Y(H));out.closePath();
+      for(const o of mine.filter(o=>o.type==='window')){const h=new T.Path(),a=X(o)-o.w/2+.002,b=X(o)+o.w/2-.002,c=Y(Math.max(.01,o.sill)),d=Y(top(o));h.moveTo(a,c);h.lineTo(a,d);h.lineTo(b,d);h.lineTo(b,c);h.closePath();out.holes.push(h)}
+      wm.geometry.dispose();wm.geometry=new T.ShapeGeometry(out);mine.forEach(o=>opening(w,o,top(o)))}
     for(const o of R.placed||[]){const p=prod(o.pid);if(!p)continue;const g=model(p,o.w,o.d);g.userData={id:o.id,n:p.name};scene.add(g);items[o.id]=g;solid.push(g)}
     pose3();tick()}
-  const bad=o=>{const f=foot(o.x,o.y,o.a,o.w,o.d);return!polyIn(f,R.pts)||R.placed.some(q=>q!==o&&overlap(f,foot(q.x,q.y,q.a,q.w,q.d)))};
-  function pose3(){for(const o of R.placed||[]){const g=items[o.id];if(!g)continue;g.position.set(o.x,0,o.y);g.rotation.y=-o.a;const b=bad(o);if(g.userData.b!==b){g.userData.b=b;g.traverse(m=>{if(m.material){m.material.emissive.set(b?'#c8321f':'#000');m.material.emissiveIntensity=b?.55:0}})}}tick()}
+  const why=o=>problems(R,o,(prod(o.pid)?.h||0)*IN),bad=o=>why(o).some(x=>x!=='window');
+  function pose3(){for(const o of R.placed||[]){const g=items[o.id];if(!g)continue;g.position.set(o.x,0,o.y);g.rotation.y=-o.a;const b=bad(o);if(g.userData.b!==b){g.userData.b=b;g.traverse(m=>{if(m.material){m.material.emissive.set(b?'#c8321f':'#000');m.material.emissiveIntensity=b?.55:0}})}}
+    for(const a of extras)if(a.userData.arc){const o=a.userData.arc,hit=(R.placed||[]).some(p=>overlap(foot(p.x,p.y,p.a,p.w,p.d),openZone(R,o)));a.material.color.set(hit?'#c8321f':'#1d1b17');a.material.opacity=hit?.5:.16}tick()}
 
   /* ---- cameras ---- */
   const mid=()=>{const xs=R.pts.map(p=>p[0]),ys=R.pts.map(p=>p[1]);return[(Math.max(...xs)+Math.min(...xs))/2,(Math.max(...ys)+Math.min(...ys))/2,Math.hypot(Math.max(...xs),Math.max(...ys))]};
@@ -58,11 +76,12 @@ const Room3D=(()=>{
   function aimCam(){const w=cv.clientWidth,h=cv.clientHeight,a=w/h;cam.aspect=a;
     if(mode==='walk'){cam.fov=a<1?78:60;cam.position.set(wk.x,Math.min(eye,H-.1),wk.y);cam.rotation.set(wk.pit,-wk.yaw,0,'YXZ')}
     else{cam.fov=45;const[x,z]=mid();const y=H*.2,cp=Math.cos(orb.pit);cam.position.set(x+orb.r*cp*Math.sin(orb.yaw),y+orb.r*Math.sin(orb.pit),z+orb.r*cp*Math.cos(orb.yaw));cam.lookAt(x,y-H*(a<1?.35:.45),z)}
+    for(const g of extras)if(g.userData.nx!==undefined)g.visible=(cam.position.x-g.userData.x)*g.userData.nx+(cam.position.z-g.userData.z)*g.userData.nz>0;
     cam.updateProjectionMatrix();cam.updateMatrixWorld()}
   const fit=()=>{const a=cv.clientWidth/cv.clientHeight,half=Math.atan(Math.tan(22.5*Math.PI/180)*Math.min(1,a));orb.r=Math.max(3,mid()[2]/2/Math.sin(half)*(a<1?1.06:1.22))};
 
   /* ---- what is under a screen point ---- */
-  function hit(px,py){const r=new T.Raycaster();r.setFromCamera({x:px/cv.clientWidth*2-1,y:1-py/cv.clientHeight*2},cam);for(const h of r.intersectObjects(solid,true)){let o=h.object;while(o.parent&&!o.userData.n)o=o.parent;return{d:h.distance,p:h.point,id:o.userData.id,n:o.userData.n}}return null}
+  function hit(px,py){const r=new T.Raycaster();r.setFromCamera({x:px/cv.clientWidth*2-1,y:1-py/cv.clientHeight*2},cam);for(const h of r.intersectObjects(solid.filter(o=>o.visible),true)){let o=h.object;while(o.parent&&!o.userData.n)o=o.parent;return{d:h.distance,p:h.point,id:o.userData.id,n:o.userData.n}}return null}
   function floorAt(px,py){const r=new T.Raycaster();r.setFromCamera({x:px/cv.clientWidth*2-1,y:1-py/cv.clientHeight*2},cam);const v=new T.Vector3;return r.ray.intersectPlane(new T.Plane(new T.Vector3(0,1,0),0),v)?[v.x,v.z]:null}
 
   /* ---- live measurements, drawn over the picture ---- */
@@ -84,7 +103,7 @@ const Room3D=(()=>{
       const c=Math.cos(wk.yaw),s=Math.sin(wk.yaw);read.pass=rayPlan(R,wk.x,wk.y,c,s)+rayPlan(R,wk.x,wk.y,-c,-s);sub+=(sub?'. ':'')+`Clear width here ${fmt(read.pass)}`;
       for(const[c,l]of[['#1d1b17',5],['#ffd21f',2.5]]){cx.strokeStyle=c;cx.lineWidth=l;cx.beginPath();cx.moveTo(X-12,Y);cx.lineTo(X+12,Y);cx.moveTo(X,Y-12);cx.lineTo(X,Y+12);cx.stroke()}
       mini()}
-    else if(p){const g=Math.min(...read.gaps.filter(g=>g.v>.02).map(g=>g.v));main=bad(o)?'Does not fit':isFinite(g)?fmt(g):fmt(o.w);sub=bad(o)?'Overlaps something or leaves the room':isFinite(g)?'tightest gap around it':''}
+    else if(p){const g=Math.min(...read.gaps.filter(g=>g.v>.02).map(g=>g.v));main=bad(o)?'Does not fit':isFinite(g)?fmt(g):fmt(o.w);const y=why(o);sub=y.includes('door')?'Blocks a door':bad(o)?'Overlaps something or leaves the room':(isFinite(g)?'tightest gap around it':'')+(y.includes('window')?'. Covers part of a window':'')}
     else{main=fmtA(area(R.pts));sub=R.h?`Ceiling ${fmt(R.h)}`:`Ceiling not set, drawn at ${fmt(H)}`}
     if(tape){const T=tapes[tapes.length-1];if(pend){line(pend,pend.map((v,i)=>i===1?v+.001:v));const v=new T3(...pend).project(cam);cx.beginPath();cx.arc((v.x+1)/2*w,(1-v.y)/2*h,8,0,7);cx.fillStyle='#fff';cx.fill();cx.lineWidth=4;cx.strokeStyle='#c8321f';cx.stroke();main='Point 1';sub='Tap the second point'}else if(T){main=fmt(Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1],T[0][2]-T[1][2]));sub='between your two points'}}
     pills();el('d3read').textContent=main;el('d3sub').textContent=sub}

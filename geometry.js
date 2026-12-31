@@ -25,14 +25,27 @@ function polyIn(f,p){const cx=(f[0][0]+f[2][0])/2,cy=(f[0][1]+f[2][1])/2,g=f.map
   return g.every(q=>inside(q,p))&&!g.some((a,i)=>p.some((c,j)=>{const b=g[(i+1)%4],d=p[(j+1)%p.length];return cross(a,b,c)*cross(a,b,d)<0&&cross(c,d,a)*cross(c,d,b)<0}))}
 function overlap(a,b){return![a,b].some(P=>P.some((p,i)=>{const q=P[(i+1)%P.length],n=[q[1]-p[1],p[0]-q[0]],f=S=>S.map(v=>v[0]*n[0]+v[1]*n[1]),A=f(a),B=f(b),e=1e-3;
   return Math.max(...A)<=Math.min(...B)+e||Math.max(...B)<=Math.min(...A)+e}))}
+// Doors and windows: wall index, t = centre along that wall, w wide. Local v points into the room.
+const onWall=(r,o,u,v)=>{const w=walls(r.pts)[o.wall],c=Math.cos(w.ang),s=Math.sin(w.ang),k=o.t+u;return[w.a[0]+k*c-v*s,w.a[1]+k*s+v*c]};
+const openEnds=(r,o)=>[onWall(r,o,-o.w/2,0),onWall(r,o,o.w/2,0)];
+// Floor a door needs: the quarter circle it sweeps, or a step's depth when it opens out or slides. For a window, the strip in front.
+function openZone(r,o){
+  if(o.type==='door'&&o.swing==='in'){const s=o.hinge==='right'?1:-1,q=[onWall(r,o,s*o.w/2,0)];for(let i=0;i<=8;i++){const a=i/8*Math.PI/2;q.push(onWall(r,o,s*(o.w/2-o.w*Math.cos(a)),o.w*Math.sin(a)))}return q}
+  const d=o.type==='door'?.6:.3;return[onWall(r,o,-o.w/2,0),onWall(r,o,o.w/2,0),onWall(r,o,o.w/2,d),onWall(r,o,-o.w/2,d)]}
+const blocks=(r,f,h)=>(r.openings||[]).filter(o=>(o.type==='door'||h>o.sill+.05)&&overlap(f,openZone(r,o)));
+const clashes=(r,o)=>(r.openings||[]).some(q=>q!==o&&q.id!==o.id&&q.wall===o.wall&&Math.abs(q.t-o.t)<(q.w+o.w)/2-1e-6);
+// Nearest wall long enough for the opening, and where along it.
+function snapWall(r,x,y,w){let m=null;for(const s of walls(r.pts)){if(s.len<w)continue;const c=Math.cos(s.ang),n=Math.sin(s.ang),t=Math.max(w/2,Math.min(s.len-w/2,(x-s.a[0])*c+(y-s.a[1])*n)),d=Math.hypot(x-s.a[0]-t*c,y-s.a[1]-t*n);if(!m||d<m.d)m={wall:s.i,t,d}}return m}
+// What is wrong with a piece where it stands.
+function problems(r,o,h){const f=foot(o.x,o.y,o.a,o.w,o.d),z=[];if(!polyIn(f,r.pts))z.push('wall');if((r.placed||[]).some(q=>q!==o&&q.id!==o.id&&overlap(f,foot(q.x,q.y,q.a,q.w,q.d))))z.push('piece');for(const b of blocks(r,f,h))if(!z.includes(b.type))z.push(b.type);return z}
 const size=p=>({w:p.w*IN,d:p.d*IN,h:p.h*IN,clear:(p.clear??30)*IN});
 // Look for a real position: roomy keeps walking space, tight only needs the footprint.
 function findSpot(room,p){
   const z=size(p);if(room.h&&z.h>room.h)return{level:'no',why:'taller than the ceiling'};
   const taken=(room.placed||[]).map(o=>foot(o.x,o.y,o.a,o.w,o.d));
-  const free=(x,y,a,f,s)=>{const q=foot(x,y,a,z.w,z.d+(p.mid?2*f:0),p.mid?0:f,s);return polyIn(q,room.pts)&&!taken.some(t=>overlap(q,t))};
+  let glass=true;const free=(x,y,a,f,s)=>{if(blocks(room,foot(x,y,a,z.w,z.d),z.h).some(b=>glass||b.type==='door'))return false;const q=foot(x,y,a,z.w,z.d+(p.mid?2*f:0),p.mid?0:f,s);return polyIn(q,room.pts)&&!taken.some(t=>overlap(q,t))};
   const ws=walls(room.pts).sort((a,b)=>b.len-a.len);
-  for(const level of['roomy','tight']){const f=level==='roomy'?z.clear:0;
+  for(const[level,g]of[['roomy',1],['roomy',0],['tight',0]]){glass=!!g;const f=level==='roomy'?z.clear:0;
     if(p.mid){const xs=room.pts.map(q=>q[0]),ys=room.pts.map(q=>q[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),c=[(x0+x1)/2,(y0+y1)/2],o=[];
       for(let i=1;i<16;i++)for(let j=1;j<16;j++)o.push([x0+(x1-x0)*i/16,y0+(y1-y0)*j/16]);o.sort((a,b)=>dist(a,c)-dist(b,c));
       for(const[x,y]of o)for(const a of[ws[0].ang,ws[0].ang+Math.PI/2])if(free(x,y,a,f,f))return{level,x,y,a};}
@@ -59,4 +72,4 @@ function homography(q,w,h){const to=[[0,0],[w,0],[w,h],[0,h]],M=[];
   for(let c=0;c<8;c++){let m=c;for(let r=c;r<8;r++)if(Math.abs(M[r][c])>Math.abs(M[m][c]))m=r;if(Math.abs(M[m][c])<1e-12)return null;[M[c],M[m]]=[M[m],M[c]];
     for(let r=0;r<8;r++)if(r!==c){const f=M[r][c]/M[c][c];for(let k=c;k<9;k++)M[r][k]-=f*M[c][k]}}
   const v=M.map((r,i)=>r[8]/r[i]);return([x,y])=>{const k=v[6]*x+v[7]*y+1;return k>1e-6?[(v[0]*x+v[1]*y+v[2])/k,(v[3]*x+v[4]*y+v[5])/k]:null}}
-if(typeof module!=='undefined')module.exports={IN,dist,signed,area,rect,walls,crosses,tidy,foot,polyIn,overlap,findSpot,rayPlan,gaps,pose,look,floorHit,heightAt,homography};
+if(typeof module!=='undefined')module.exports={IN,dist,signed,area,rect,walls,crosses,tidy,foot,polyIn,overlap,findSpot,openZone,openEnds,blocks,clashes,snapWall,problems,rayPlan,gaps,pose,look,floorHit,heightAt,homography};

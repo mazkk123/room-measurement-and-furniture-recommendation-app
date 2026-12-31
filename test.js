@@ -23,4 +23,13 @@ assert.equal(g.findSpot({pts:g.rect(4,4),h:2},{w:31,d:11,h:79.5}).level,'no');
 const o1={x:3,y:2,a:0,w:2,d:1},G={pts:g.rect(6,4),placed:[o1]};assert.deepEqual(g.gaps(G,o1).map(x=>+x.v.toFixed(4)),[2,2,1.5,1.5]);
 G.placed.push({x:5,y:2.6,a:0,w:.6,d:.5});near(g.gaps(G,o1)[0].v,.7,1e-6);near(g.rayPlan(G,1,1,-1,0),1);
 o1.a=Math.PI/2;near(g.gaps(G,o1)[0].v,1,1e-6);
+// doors and windows
+{const r={pts:g.rect(4,3),h:2.5,placed:[],openings:[{id:'d',type:'door',wall:0,t:2,w:.8,h:2,sill:0,hinge:'left',swing:'in'}]},z=g.openZone(r,r.openings[0]);
+near(z[0][0],1.6);near(z[1][0],2.4);near(z[9][0],1.6);near(z[9][1],.8);                       // hinge, closed edge, fully open edge
+r.openings[0].hinge='right';const y=g.openZone(r,r.openings[0]);near(y[0][0],2.4);near(y[1][0],1.6);near(y[9][1],.8);
+const pc={id:'a',x:2,y:.4,a:0,w:.5,d:.5};assert.deepEqual(g.problems(r,pc,1),['door']);pc.y=2;assert.deepEqual(g.problems(r,pc,1),[]);
+const sp=g.findSpot(r,{w:60,d:30,h:30});assert(sp.level!=='no');assert.equal(g.blocks(r,g.foot(sp.x,sp.y,sp.a,60*g.IN,30*g.IN),.8).length,0);
+r.openings=[{id:'w',type:'window',wall:0,t:2,w:3.6,h:1,sill:.9}];assert.equal(g.blocks(r,g.foot(2,.3,0,.8,.4),2).length,1);assert.equal(g.blocks(r,g.foot(2,.3,0,.8,.4),.8).length,0);
+assert.deepEqual([g.snapWall(r,3.8,1.4,.8).wall,g.snapWall(r,3.8,1.4,.8).t],[1,1.4]);near(g.snapWall(r,.1,-.2,.8).t,.4);
+assert(g.clashes(r,{id:'q',wall:0,t:3,w:.8}));assert(!g.clashes(r,{id:'q',wall:1,t:1,w:.8}));}
 console.log('all geometry checks passed');
